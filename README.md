@@ -99,7 +99,7 @@ Use `--library /absolute/path/to/libntfs-3g.dylib` (macOS) or `.so` (Linux) befo
 The window shows the version next to the title; the **About** button (on macOS also the app menu) shows the version, license and a link to the source code.
 
 1. Select the external NTFS partition, or open a raw NTFS volume image to add it to the list.
-2. Click **Unmount** (inspecting a mounted volume also offers to). Do not use Eject or the OS's eject button: that disconnects the drive. If you already ejected it, unplug and reconnect it, then click **Refresh drives**.
+2. Click **Unmount** in the app (inspecting a mounted volume also offers to). Don't use **Eject** in Finder or your Linux file manager (Dolphin calls it **Safely Remove**): that disconnects the drive. If you already ejected it there, unplug and reconnect it, then click **Refresh drives**.
    On Linux, use **Mount Read-Only** to browse and copy files off without changing them, then click **Unmount** before other actions.
 3. Click **Inspect permissions** (read-only).
 4. Click **Prepare for Xbox**, save a new recovery journal on your computer, and confirm the displayed target.

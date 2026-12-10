@@ -184,6 +184,12 @@ class DeviceTests(unittest.TestCase):
         with self.assertRaisesRegex(DriveError, "Only external"):
             self.linux_mount(external=False)
 
+    def test_eject_warning_names_the_file_manager(self):
+        with patch("sys.platform", "darwin"):
+            self.assertIn("Eject in Finder", devices.eject_warning())
+        with patch("sys.platform", "linux"):
+            self.assertIn("Safely Remove in your file manager", devices.eject_warning())
+
     def test_mount_refuses_non_linux(self):
         with patch("sys.platform", "darwin"), self.assertRaisesRegex(DriveError, "Linux only"):
             devices.mount_read_only("/dev/test1")

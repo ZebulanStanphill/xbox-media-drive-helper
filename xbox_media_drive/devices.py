@@ -48,6 +48,13 @@ def system_environment(environ=None):
     return env
 
 
+def eject_warning():
+    """Which Eject to avoid: the file manager's, not anything in this app."""
+    if sys.platform == "darwin":
+        return "Don't use Eject in Finder: it disconnects the drive."
+    return "Don't use Eject or Safely Remove in your file manager: they disconnect the drive."
+
+
 def run(args):
     try:
         result = subprocess.run(args, capture_output=True, check=True, timeout=30, env=system_environment())
@@ -127,8 +134,9 @@ def resolve_path(path):
     except FileNotFoundError:
         if not str(path).startswith("/dev/"):
             raise DriveError("{} was not found.".format(path)) from None
-        raise DriveError("{} is no longer connected. If you ejected it, unplug and reconnect the drive, "
-                         "click Refresh, and use Unmount in this app instead of Eject.".format(path)) from None
+        raise DriveError("{} is no longer connected. If you ejected it in your file manager, unplug and reconnect "
+                         "the drive and click Refresh drives. Next time, click Unmount in this app instead."
+                         .format(path)) from None
 
 
 def mac_device(target):
@@ -284,7 +292,7 @@ def validate_target(path):
         target, info = mac_device(target)
         if info.get("MountPoint"):
             raise DriveError("Unmount the selected volume first: click Unmount in this app, or run diskutil unmount {}. "
-                             "Don't use Eject; it disconnects the drive.".format(target))
+                             "{}".format(target, eject_warning()))
         require_mac_partition(info)
     elif sys.platform.startswith("linux"):
         node = linux_device(target)

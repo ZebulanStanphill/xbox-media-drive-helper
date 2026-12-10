@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame,
                               QTabBar, QTabWidget, QVBoxLayout, QWidget)
 
 from . import DriveError, __version__, kde
-from .devices import (discover, is_disk_mounted, is_mounted, mac_full_disk_access, mount_read_only,
+from .devices import (discover, eject_warning, is_disk_mounted, is_mounted, mac_full_disk_access, mount_read_only,
                       system_environment, unmount, whole_disk)
 from .fsck import CHECK_PROBLEMS_NOTE, find_ntfsck
 from .native import journal_warning
@@ -375,7 +375,7 @@ class MainWindow(QMainWindow):
             self.mount_button.hide()
         left.addWidget(self.mount_button)
         left.addWidget(self.image)
-        left.addWidget(label("Click Unmount before inspecting a volume; do not use Eject, which disconnects the drive.", "muted"))
+        left.addWidget(label("Click Unmount in this app before inspecting a volume. " + eject_warning(), "muted"))
         body.addLayout(left, 2)
 
         right = QVBoxLayout()
@@ -692,8 +692,7 @@ class MainWindow(QMainWindow):
         if not mounted:
             return False
         name = next((device["label"] or path for device in self.listed_devices() if device["path"] == path), path)
-        question = ("{} is mounted. Unmount it now? The drive stays connected. "
-                    "Don't use Eject in Finder — that disconnects it.".format(name))
+        question = "{} is mounted. Unmount it now? The drive stays connected. {}".format(name, eject_warning())
         if QMessageBox.question(self, "Unmount disk" if whole else "Unmount volume", question) == QMessageBox.Yes:
             self.followups = [resume]
             if whole:
