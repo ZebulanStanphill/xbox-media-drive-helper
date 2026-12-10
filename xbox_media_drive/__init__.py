@@ -1,6 +1,6 @@
 """Xbox media permissions and reversible whole-disk game-drive signatures."""
 
-__version__ = "0.17.1"
+__version__ = "0.17.2"
 
 
 class DriveError(Exception):

@@ -40,8 +40,29 @@ class DeviceTests(unittest.TestCase):
             with self.assertRaisesRegex(DriveError, "not an NTFS"):
                 identity(image)
             image.write_bytes(b"\xebv\x90EXFAT   " + b"\0" * 498 + b"\x55\xaa")
-            with self.assertRaisesRegex(DriveError, "exFAT, not NTFS"):
+            with self.assertRaisesRegex(DriveError, "exFAT, not NTFS.*both the app and its user account.*reformat"):
                 identity(image)
+            fat32 = bytearray(512)
+            fat32[82:90], fat32[510:512] = b"FAT32   ", b"\x55\xaa"
+            image.write_bytes(bytes(fat32))
+            with self.assertRaisesRegex(DriveError, "FAT32, not NTFS.*No changes made"):
+                identity(image)
+            fat16 = bytearray(512)
+            fat16[54:62], fat16[510:512] = b"FAT16   ", b"\x55\xaa"
+            image.write_bytes(bytes(fat16))
+            with self.assertRaisesRegex(DriveError, "is FAT, not NTFS"):
+                identity(image)
+            # An NTFS boot sector is never taken for FAT, whatever its other bytes hold.
+            ntfs = bytearray(make_boot())
+            ntfs[82:90] = b"FAT32   "
+            image.write_bytes(bytes(ntfs))
+            self.assertEqual(identity(image)["volume_bytes"], 16777216)
+
+    def test_listed_fat_filesystems_get_the_ntfs_required_note(self):
+        for filesystem, name in (("exfat", "exFAT"), ("vfat", "FAT32"), ("msdos", "FAT32"), ("ExFAT", "exFAT")):
+            self.assertIn("This volume is {}, not NTFS".format(name), devices.not_ntfs_note(filesystem))
+        for filesystem in ("ntfs", "NTFS", "Windows_NTFS", "unknown", "", None, "ext4"):
+            self.assertIsNone(devices.not_ntfs_note(filesystem))
 
     def test_mac_discovery_reports_mounted_from_mount_point(self):
         # Real diskutil plists have MountPoint ("" when unmounted) and no Mounted key.

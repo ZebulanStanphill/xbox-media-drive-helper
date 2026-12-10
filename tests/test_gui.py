@@ -842,6 +842,16 @@ class GUITests(unittest.TestCase):
         self.assertIs(self.window.inspection, inspection)
         self.assertTrue(self.window.prepare_button.isEnabled())
 
+    def test_selecting_an_exfat_or_fat32_volume_explains_that_ntfs_is_required(self):
+        device = self.add_device(mounted=False)
+        self.assertEqual(self.window.status.text(), "Inspect this volume before preparing it.")
+        item = self.window.drives.currentItem()
+        for filesystem, name in (("exfat", "exFAT"), ("vfat", "FAT32")):
+            item.setData(Qt.UserRole, dict(device, filesystem=filesystem))
+            self.window.invalidate()
+            self.assertIn("This volume is {}, not NTFS".format(name), self.window.status.text())
+            self.assertIn("reformat the volume as NTFS", self.window.status.text())
+
     def test_mount_button_platform_visibility(self):
         for platform in ("linux", "darwin"):
             with patch("sys.platform", platform):

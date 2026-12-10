@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame,
 
 from . import DriveError, __version__, kde
 from .devices import (discover, eject_warning, is_disk_mounted, is_mounted, mac_full_disk_access, mount_read_only,
+                      not_ntfs_note,
                       system_environment, unmount, whole_disk)
 from .fsck import CHECK_PROBLEMS_NOTE, find_ntfsck
 from .native import journal_warning
@@ -529,7 +530,8 @@ class MainWindow(QMainWindow):
         self.activity.setAccessibleName("Activity log")
         self.activity.setPlaceholderText("Operation results will appear here.")
         layout.addWidget(self.activity)
-        layout.addWidget(label("For media apps on your Xbox, choose “Use for Media” when prompted.", "muted"))
+        layout.addWidget(label("If your Xbox asks how to use the drive, choose “Use for Media”, not “Format storage device”.",
+                               "muted"))
         self.controls = [self.drives, self.refresh, self.unmount_button, self.mount_button, self.image,
                          self.tabs, self.library, self.check_filesystem_button, self.clear_dirty_button,
                          self.empty_journal_button,
@@ -605,8 +607,11 @@ class MainWindow(QMainWindow):
         self.journal_note.hide()
         self.empty_journal_button.hide()
         self.prepare_button.setEnabled(False)
-        self.status.setText("Inspect this volume before preparing it." if self.target_path else
-                            "Select a volume, then inspect its permissions.")
+        device = self.selected_device()
+        # The listing already says when a volume is exFAT or FAT32, so explain before any password prompt.
+        note = not_ntfs_note(device.get("filesystem")) if device and device["path"] == self.target_path else None
+        self.status.setText(note or ("Inspect this volume before preparing it." if self.target_path else
+                                     "Select a volume, then inspect its permissions."))
         self.disk_layout = None
         self.switch_mode_button.setEnabled(False)
         self.switch_mode_button.setText("Check drive mode first")
@@ -1094,13 +1099,15 @@ class MainWindow(QMainWindow):
                 headline = "Objects added to existing journal" if appended else "Preparation complete"
                 summary = ("Added {} objects to the existing journal." if appended else "Prepared {} objects.").format(result["changed"])
                 self.log(summary + " Keep journal: " + result["journal"])
-                self.status.setText((summary if appended else "Permissions prepared.") + " Connect the drive to Xbox and choose “Use for Media”.")
+                self.status.setText((summary if appended else "Permissions prepared.") + " Connect the drive to Xbox; if it asks how to use the drive, choose “Use for Media”.")
                 done = ("Added {1} objects on {0} to the existing journal. They now allow Xbox app access." if appended
                         else "Finished preparing {0}: {1} objects now allow Xbox app access.")
                 self.report(QMessageBox.Information, headline,
                             done.format(self.target_path, result["changed"]) + "\n\n"
                             "Keep the recovery journal: {}\n\n"
-                            "You can unplug the drive, connect it to your Xbox and choose “Use for Media”.\n\n"
+                            "You can unplug the drive and connect it to your Xbox. If the Xbox asks how to use it "
+                            "(it asks for drives of 128 GB or more), choose “Use for Media”, not “Format storage "
+                            "device”, which erases the drive and makes it game storage.\n\n"
                             "Files you copy onto the drive later from a Mac or Linux PC won't have app access until you "
                             "inspect and prepare it again (add them to this journal). Files copied in Windows inherit "
                             "access automatically.".format(result["journal"]))

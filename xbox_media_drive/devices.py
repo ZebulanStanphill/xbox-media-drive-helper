@@ -48,6 +48,25 @@ def system_environment(environ=None):
     return env
 
 
+# Names the listing tools give FAT-family filesystems: lsblk says exfat and vfat, diskutil says exfat and msdos.
+NOT_NTFS = {"exfat": "exFAT", "vfat": "FAT32", "msdos": "FAT32", "fat32": "FAT32", "fat16": "FAT", "fat12": "FAT"}
+
+
+def not_ntfs_message(name):
+    """Why an exFAT or FAT volume can't be prepared, and what to do instead."""
+    return ("This volume is {0}, not NTFS. Xbox apps that open files by path, as Dev Mode ports and emulators "
+            "commonly do, need NTFS: the Xbox lets such an app open a file only where the drive's permissions allow "
+            "both the app and its user account, and {0} has no file permissions, so the Xbox denies access and there "
+            "is nothing for this tool to grant. Copy your files off, reformat the volume as NTFS, copy them back, "
+            "then prepare it here.".format(name))
+
+
+def not_ntfs_note(filesystem):
+    """The message for a listed filesystem type, or None when it may be NTFS."""
+    name = NOT_NTFS.get(str(filesystem or "").lower())
+    return not_ntfs_message(name) if name else None
+
+
 def eject_warning():
     """Which Eject to avoid: the file manager's, not anything in this app."""
     if sys.platform == "darwin":
@@ -410,8 +429,10 @@ def identity(path):
             raise DriveError(MAC_DISK_ACCESS.format(path)) from exc
         raise
     if boot[3:11] == b"EXFAT   ":
-        raise DriveError("This volume is exFAT, not NTFS. exFAT has no file permissions, so there is nothing "
-                         "for this tool to change. No changes made.")
+        raise DriveError(not_ntfs_message("exFAT") + " No changes made.")
+    # FAT32 names itself at offset 82 of its boot sector; FAT12 and FAT16 do at offset 54.
+    if boot[3:11] != b"NTFS    " and (boot[82:90] == b"FAT32   " or boot[54:59] in (b"FAT12", b"FAT16")):
+        raise DriveError(not_ntfs_message("FAT32" if boot[82:90] == b"FAT32   " else "FAT") + " No changes made.")
     if len(boot) != 512 or boot[3:11] != b"NTFS    " or boot[510:512] != b"\x55\xaa":
         raise DriveError("This is not an NTFS volume boot sector. Select a partition, not an MBR/GPT disk. No changes made.")
     sector_size = struct.unpack_from("<H", boot, 11)[0]
